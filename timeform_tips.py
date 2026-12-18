@@ -4,6 +4,8 @@ Scrapes best bets from: https://www.timeform.com/horse-racing/tips/free-tip-shee
 Extracts: Meeting name, Race time, Horse name, Odds (fractional)
 """
 
+import re
+
 import requests
 from bs4 import BeautifulSoup
 
@@ -17,11 +19,26 @@ HEADERS = {
 
 
 def scrape_tips():
-    """Scrape Timeform tip sheet and return structured data."""
+    """Fetch the Timeform tip sheet and return structured data.
+
+    Timeform now puts a bot check in front of its tips pages, so this
+    usually fails with a 403. Use parse_tips() on pasted page source instead.
+    """
     response = requests.get(URL, headers=HEADERS, timeout=30)
     response.raise_for_status()
+    return parse_tips(response.text)
 
-    soup = BeautifulSoup(response.text, "lxml")
+
+def page_date(html):
+    """Return the race day the page covers, e.g. 'Friday 18 December', or ''."""
+    text = BeautifulSoup(html, "lxml").get_text(" ", strip=True)
+    match = re.search(r"racing on (\w+ \d{1,2} \w+)", text)
+    return match.group(1) if match else ""
+
+
+def parse_tips(html):
+    """Parse the tip sheet page source (HTML) and return structured data."""
+    soup = BeautifulSoup(html, "lxml")
     meetings = []
 
     for meeting_section in soup.find_all("section", class_="w-tip-sheet-meeting"):

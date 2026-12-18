@@ -3,18 +3,40 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 import streamlit as st
-from timeform_tips import scrape_tips
+from timeform_tips import URL, page_date, parse_tips
 
 st.set_page_config(page_title="Timeform Tip Sheet Scraper", layout="centered")
 st.title("Timeform Tip Sheet Scraper")
 
-if st.button("Scrape Tomorrow's Tips", type="primary"):
-    with st.spinner("Scraping Timeform..."):
-        tips = scrape_tips()
+st.markdown(
+    f"""
+Timeform now blocks automatic scraping, so paste the page in instead:
+
+1. Open the [Timeform tip sheet]({URL}) in your browser and wait for it to load.
+   Check the date at the top is the day you want.
+2. Press **Ctrl+U** to view the page source, then **Ctrl+A** and **Ctrl+C** to copy it all.
+3. Paste it into the box below and click **Get Tips**.
+"""
+)
+
+pasted = st.text_area("Page source", height=200, placeholder="Paste the page source here")
+
+if st.button("Get Tips", type="primary"):
+    if not pasted.strip():
+        st.warning("Paste the page source into the box first.")
+        st.stop()
+
+    tips = parse_tips(pasted)
 
     if not tips:
-        st.warning("No tips found — the page may not have tomorrow's tips yet.")
+        st.warning(
+            "No tips found in what you pasted. Make sure you copied the page source "
+            "(Ctrl+U) after the page finished loading, not the 'checking you're not a bot' screen."
+        )
     else:
+        day = page_date(pasted)
+        if day:
+            st.info(f"Tips for **{day}**")
         # Build HTML for display and WordPress copy-paste
         html_lines = []
         for meeting in tips:
